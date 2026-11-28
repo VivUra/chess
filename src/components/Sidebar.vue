@@ -13,7 +13,7 @@
           @click="$emit('select-mode', 'play')"
         >
           <span class="nav-icon">♟️</span>
-          <span>Грати</span>
+          <span class="nav-label">Грати</span>
         </button>
   
         <button
@@ -23,7 +23,7 @@
           @click="$emit('select-mode', 'bot')"
         >
           <span class="nav-icon">🤖</span>
-          <span>Грати з ботом</span>
+          <span class="nav-label">Бот</span>
         </button>
   
         <button
@@ -33,12 +33,12 @@
           @click="$emit('select-mode', 'puzzles')"
         >
           <span class="nav-icon">🧩</span>
-          <span>Задачі</span>
+          <span class="nav-label">Задачі</span>
         </button>
       </nav>
   
       <div class="sidebar-bottom">
-        <div class="theme-badge">🌙 Темна тема</div>
+        <div class="theme-badge">🌙 Dark Mode</div>
       </div>
     </aside>
   </template>
@@ -56,13 +56,14 @@
   
   <style scoped>
   .chess-sidebar {
-    width: 210px;
+    width: 200px;
     background: var(--bg-sidebar);
     border-right: 1px solid var(--border-color);
     display: flex;
     flex-direction: column;
-    padding: 16px 12px;
+    padding: 16px 10px;
     flex-shrink: 0;
+    z-index: 30;
   }
   
   .brand-logo {
@@ -75,13 +76,13 @@
   }
   
   .pawn-icon {
-    font-size: 32px;
+    font-size: 30px;
     color: var(--accent-green);
     line-height: 1;
   }
   
   .brand-text {
-    font-size: 23px;
+    font-size: 22px;
     font-weight: 800;
     letter-spacing: -0.5px;
   }
@@ -103,7 +104,7 @@
     background: transparent;
     border: none;
     color: var(--text-muted);
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 700;
     padding: 12px 14px;
     border-radius: 8px;
@@ -124,11 +125,12 @@
   
   .nav-icon {
     font-size: 20px;
+    line-height: 1;
   }
   
   .sidebar-bottom {
     margin-top: auto;
-    padding-top: 16px;
+    padding-top: 14px;
     border-top: 1px solid var(--border-color);
   }
   
@@ -141,28 +143,78 @@
     border-radius: 6px;
   }
   
-  @media (max-width: 820px) {
+  /* ПЛАНШЕТ (768px - 1024px): компактна бокова панель з іконками */
+  @media (max-width: 1024px) and (min-width: 768px) {
     .chess-sidebar {
-      width: 100%;
-      flex-direction: row;
+      width: 76px;
+      padding: 14px 8px;
       align-items: center;
-      justify-content: space-between;
-      padding: 10px 14px;
-      border-right: none;
-      border-bottom: 1px solid var(--border-color);
+    }
+    .brand-text,
+    .sidebar-bottom {
+      display: none;
     }
     .brand-logo {
-      padding: 0;
+      padding: 4px 0 18px;
+      justify-content: center;
+    }
+    .nav-item {
+      flex-direction: column;
+      gap: 4px;
+      padding: 10px 6px;
+      font-size: 11px;
+      text-align: center;
+      border-left: none !important;
+    }
+    .nav-item.active {
+      box-shadow: inset 0 -3px 0 var(--accent-green);
+    }
+  }
+  
+  /* ТЕЛЕФОН (< 768px): фіксований нижній таб-бар як у мобільному додатку */
+  @media (max-width: 767px) {
+    .chess-sidebar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      width: 100%;
+      height: 60px;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-around;
+      padding: 4px 8px env(safe-area-inset-bottom);
+      border-right: none;
+      border-top: 1px solid var(--border-color);
+      background: #1e1c19;
+    }
+    .brand-logo,
+    .sidebar-bottom {
+      display: none;
     }
     .sidebar-nav {
       flex-direction: row;
+      width: 100%;
+      justify-content: space-around;
+      gap: 0;
     }
     .nav-item {
-      padding: 8px 10px;
-      font-size: 14px;
+      flex: 1;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 4px;
+      font-size: 11px;
+      border-radius: 6px;
+      border-left: none !important;
     }
-    .sidebar-bottom {
-      display: none;
+    .nav-item.active {
+      background: transparent;
+      color: var(--accent-green);
+    }
+    .nav-icon {
+      font-size: 20px;
     }
   }
   </style>

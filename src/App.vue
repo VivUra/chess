@@ -2,21 +2,32 @@
   <div class="chess-layout">
     <Sidebar :active-tab="mode" @select-mode="switchMode" />
 
+    <!-- Мобільна компактна шапка (видно лише на телефоні) -->
+    <header class="mobile-header">
+      <div class="mobile-brand">
+        <span class="mobile-knight">♞</span>
+        <span>Chess<span class="accent">.ua</span></span>
+      </div>
+      <div class="mobile-mode-pill">
+        {{ mode === 'bot' ? '🤖 Проти бота' : mode === 'puzzles' ? '🧩 Задачі' : '⚔️ 1 на 1' }}
+      </div>
+    </header>
+
     <main class="chess-workspace">
-      <!-- ЦЕНТРАЛЬНА ЗОНА З ДОШКОЮ -->
+      <!-- КОЛОНКА З ДОШКОЮ -->
       <section class="board-column">
-        <!-- Верхній гравець (Чорні або Суперник) -->
+        <!-- Верхній гравець -->
         <div class="player-bar">
           <div class="player-info">
             <div class="player-avatar black-avatar">
               {{ mode === 'bot' ? '🤖' : '♚' }}
             </div>
-            <div>
+            <div class="player-meta">
               <div class="player-name">
-                {{ mode === 'bot' ? 'Stockfish Lite (Бот)' : 'Чорні фігури' }}
+                {{ mode === 'bot' ? 'Stockfish Lite' : 'Чорні' }}
               </div>
               <div class="captured-pieces">
-                <span v-for="(p, i) in capturedByBlack" :key="i">{{ pieceSymbol(p, 'w') }}</span>
+                <span v-for="(p, i) in capturedByBlack" :key="i">{{ unicodePiece(p, 'w') }}</span>
               </div>
             </div>
           </div>
@@ -25,7 +36,7 @@
           </div>
         </div>
 
-        <!-- ШАХОВА ДОШКА 8x8 -->
+        <!-- ДОШКА 8x8 -->
         <div class="board-wrapper">
           <div class="chess-board">
             <template v-for="rowIdx in displayRows" :key="rowIdx">
@@ -43,7 +54,6 @@
                 ]"
                 @click="handleSquareClick(squareName(rowIdx, colIdx))"
               >
-                <!-- Координати по краях дошки -->
                 <span
                   v-if="colIdx === displayCols[0]"
                   class="coord-rank"
@@ -59,25 +69,23 @@
                   {{ files[colIdx] }}
                 </span>
 
-                <!-- Підказка можливого ходу -->
                 <span
                   v-if="legalTargets.includes(squareName(rowIdx, colIdx))"
                   :class="getPieceAt(rowIdx, colIdx) ? 'capture-ring' : 'move-dot'"
                 ></span>
 
-                <!-- Шахова фігура -->
-                <span
+                <!-- Універсальна SVG-фігура (однаково чітка на iOS, Android та ПК) -->
+                <img
                   v-if="getPieceAt(rowIdx, colIdx)"
-                  class="chess-piece"
-                  :class="getPieceAt(rowIdx, colIdx).color === 'w' ? 'piece-white' : 'piece-black'"
-                >
-                  {{ pieceSymbol(getPieceAt(rowIdx, colIdx).type, getPieceAt(rowIdx, colIdx).color) }}
-                </span>
+                  :src="getPieceSvg(getPieceAt(rowIdx, colIdx).color, getPieceAt(rowIdx, colIdx).type)"
+                  :alt="getPieceAt(rowIdx, colIdx).type"
+                  class="chess-piece-img"
+                  draggable="false"
+                />
               </div>
             </template>
           </div>
 
-          <!-- ОВЕРЛЕЙ ЗАВЕРШЕННЯ ПАРТІЇ -->
           <div v-if="gameOver" class="game-over-modal">
             <div class="game-over-card">
               <h2>{{ gameResultTitle }}</h2>
@@ -89,14 +97,14 @@
           </div>
         </div>
 
-        <!-- Нижній гравець (Білі) -->
+        <!-- Нижній гравець -->
         <div class="player-bar">
           <div class="player-info">
             <div class="player-avatar white-avatar">♔</div>
-            <div>
-              <div class="player-name">Ви (Білі фігури)</div>
+            <div class="player-meta">
+              <div class="player-name">Ви (Білі)</div>
               <div class="captured-pieces">
-                <span v-for="(p, i) in capturedByWhite" :key="i">{{ pieceSymbol(p, 'b') }}</span>
+                <span v-for="(p, i) in capturedByWhite" :key="i">{{ unicodePiece(p, 'b') }}</span>
               </div>
             </div>
           </div>
@@ -106,9 +114,9 @@
         </div>
       </section>
 
-      <!-- ПРАВА ПАНЕЛЬ У СТИЛІ CHESS.COM -->
+      <!-- ПАНЕЛЬ КЕРУВАННЯ ТА ХОДІВ -->
       <aside class="control-panel">
-        <div class="panel-header">
+        <div class="panel-header desktop-only">
           <h3>
             {{
               mode === 'bot'
@@ -120,7 +128,7 @@
           </h3>
         </div>
 
-        <!-- Вибір контролю часу -->
+        <!-- Тайм-контроль -->
         <div v-if="mode !== 'puzzles'" class="time-presets">
           <button
             v-for="sec in [180, 300, 600]"
@@ -134,7 +142,7 @@
           </button>
         </div>
 
-        <!-- Підказка для задач -->
+        <!-- Завдання для режиму задач -->
         <div v-if="mode === 'puzzles'" class="puzzle-box">
           <p class="puzzle-task">{{ currentPuzzle.hint }}</p>
           <p v-if="puzzleStatus" class="puzzle-feedback" :class="puzzleStatusType">
@@ -145,11 +153,11 @@
           </button>
         </div>
 
-        <!-- Історія ходів -->
+        <!-- Історія ходів (на ПК вертикальний список, на телефоні — компактна горизонтальна стрічка) -->
         <div class="moves-history">
-          <div class="moves-title">Хід партії</div>
+          <div class="moves-title desktop-only">Хід партії</div>
           <div v-if="movePairs.length === 0" class="moves-empty">
-            Зробіть перший хід білими фігурами
+            Зробіть перший хід білими
           </div>
           <div v-else class="moves-list">
             <div v-for="(pair, idx) in movePairs" :key="idx" class="move-row">
@@ -191,7 +199,7 @@ import Sidebar from './components/Sidebar.vue'
 
 const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
 
-const mode = ref('bot') // 'play' | 'bot' | 'puzzles'
+const mode = ref('bot')
 const isFlipped = ref(false)
 const initialTime = ref(300)
 const whiteTime = ref(300)
@@ -209,7 +217,6 @@ const gameOver = ref(false)
 const gameResultTitle = ref('')
 const gameResultSubtitle = ref('')
 
-// Задачі (мат в 1 хід)
 const puzzles = [
   {
     fen: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1',
@@ -254,7 +261,24 @@ const isKingInCheckSquare = (sq) => {
   return piece && piece.type === 'k' && piece.color === turn.value
 }
 
-const pieceSymbol = (type, color) => {
+// Класичні векторні шахові фігури Wikimedia Cburnett (однаково чіткі на всіх телефонах і ПК)
+const pieceSvgMap = {
+  wp: 'https://upload.wikimedia.org/wikipedia/commons/4/45/Chess_plt45.svg',
+  wr: 'https://upload.wikimedia.org/wikipedia/commons/7/72/Chess_rlt45.svg',
+  wn: 'https://upload.wikimedia.org/wikipedia/commons/7/70/Chess_nlt45.svg',
+  wb: 'https://upload.wikimedia.org/wikipedia/commons/b/b1/Chess_blt45.svg',
+  wq: 'https://upload.wikimedia.org/wikipedia/commons/1/15/Chess_qlt45.svg',
+  wk: 'https://upload.wikimedia.org/wikipedia/commons/4/42/Chess_klt45.svg',
+  bp: 'https://upload.wikimedia.org/wikipedia/commons/c/c7/Chess_pdt45.svg',
+  br: 'https://upload.wikimedia.org/wikipedia/commons/f/ff/Chess_rdt45.svg',
+  bn: 'https://upload.wikimedia.org/wikipedia/commons/e/ef/Chess_ndt45.svg',
+  bb: 'https://upload.wikimedia.org/wikipedia/commons/9/98/Chess_bdt45.svg',
+  bq: 'https://upload.wikimedia.org/wikipedia/commons/4/47/Chess_qdt45.svg',
+  bk: 'https://upload.wikimedia.org/wikipedia/commons/f/f0/Chess_kdt45.svg'
+}
+const getPieceSvg = (color, type) => pieceSvgMap[`${color}${type}`]
+
+const unicodePiece = (type, color) => {
   const map = {
     w: { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' },
     b: { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' }
@@ -279,7 +303,6 @@ const syncState = () => {
   }
 }
 
-// Підрахунок збитих фігур
 const capturedByWhite = computed(() => {
   const verbose = chess.history({ verbose: true })
   return verbose.filter((m) => m.color === 'w' && m.captured).map((m) => m.captured)
@@ -305,7 +328,6 @@ const makeBotMove = () => {
   const moves = chess.moves({ verbose: true })
   if (moves.length === 0) return
 
-  // Простий пріоритет: взяття фігури або шах, інакше випадковий хід
   const captures = moves.filter((m) => m.captured)
   const chosen =
     captures.length > 0
@@ -323,7 +345,6 @@ const handleSquareClick = (sq) => {
   if (gameOver.value) return
   if (mode.value === 'bot' && turn.value === 'b') return
 
-  // Якщо клікнули на підсвічену клітинку для ходу
   if (selectedSquare.value && legalTargets.value.includes(sq)) {
     const moveObj = chess.move({
       from: selectedSquare.value,
@@ -337,32 +358,29 @@ const handleSquareClick = (sq) => {
       legalTargets.value = []
       syncState()
 
-      // Перевірка режиму задач
       if (mode.value === 'puzzles') {
         if (moveObj.san === currentPuzzle.value.solutionSan || chess.isCheckmate()) {
-          puzzleStatus.value = '✅ Чудово! Задачу вирішено!'
+          puzzleStatus.value = '✅ Задачу вирішено!'
           puzzleStatusType.value = 'success'
         } else {
-          puzzleStatus.value = '❌ Неточний хід, спробуйте ще раз!'
+          puzzleStatus.value = '❌ Спробуйте інший хід'
           puzzleStatusType.value = 'error'
           setTimeout(() => {
             chess.undo()
             lastMove.value = null
             syncState()
-          }, 650)
+          }, 600)
         }
         return
       }
 
-      // Хід бота
       if (mode.value === 'bot' && !gameOver.value) {
-        setTimeout(makeBotMove, 380)
+        setTimeout(makeBotMove, 360)
       }
       return
     }
   }
 
-  // Вибір власної фігури
   const moves = chess.moves({ square: sq, verbose: true })
   if (moves.length > 0) {
     selectedSquare.value = sq
@@ -449,21 +467,24 @@ onUnmounted(() => clearInterval(timerInterval))
   background: var(--bg-main);
 }
 
+.mobile-header {
+  display: none;
+}
+
 .chess-workspace {
   flex: 1;
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 28px;
+  gap: 24px;
   padding: 20px;
-  flex-wrap: wrap;
 }
 
 .board-column {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  width: min(92vw, 540px);
+  gap: 8px;
+  width: min(540px, 68vh);
 }
 
 .player-bar {
@@ -471,7 +492,7 @@ onUnmounted(() => clearInterval(timerInterval))
   justify-content: space-between;
   align-items: center;
   background: var(--bg-panel);
-  padding: 8px 12px;
+  padding: 6px 10px;
   border-radius: 6px;
 }
 
@@ -479,16 +500,18 @@ onUnmounted(() => clearInterval(timerInterval))
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .player-avatar {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
+  font-size: 18px;
+  flex-shrink: 0;
 }
 
 .white-avatar {
@@ -501,26 +524,37 @@ onUnmounted(() => clearInterval(timerInterval))
   color: #fff;
 }
 
+.player-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .player-name {
   font-size: 14px;
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .captured-pieces {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--text-muted);
-  min-height: 18px;
+  height: 16px;
+  line-height: 16px;
 }
 
 .player-clock {
   background: #1b1a17;
   color: var(--text-muted);
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  padding: 6px 14px;
+  padding: 5px 12px;
   border-radius: 6px;
   border: 1px solid var(--border-color);
+  flex-shrink: 0;
 }
 
 .player-clock.active {
@@ -533,9 +567,9 @@ onUnmounted(() => clearInterval(timerInterval))
   position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
-  border-radius: 6px;
+  border-radius: 4px;
   overflow: hidden;
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
 }
 
 .chess-board {
@@ -553,6 +587,7 @@ onUnmounted(() => clearInterval(timerInterval))
   justify-content: center;
   cursor: pointer;
   user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .sq-light {
@@ -577,18 +612,20 @@ onUnmounted(() => clearInterval(timerInterval))
 
 .coord-rank {
   position: absolute;
-  top: 3px;
-  left: 4px;
-  font-size: 11px;
+  top: 2px;
+  left: 3px;
+  font-size: 10px;
   font-weight: 700;
+  line-height: 1;
 }
 
 .coord-file {
   position: absolute;
   bottom: 2px;
-  right: 4px;
-  font-size: 11px;
+  right: 3px;
+  font-size: 10px;
   font-weight: 700;
+  line-height: 1;
 }
 
 .text-dark {
@@ -600,8 +637,8 @@ onUnmounted(() => clearInterval(timerInterval))
 }
 
 .move-dot {
-  width: 28%;
-  height: 28%;
+  width: 30%;
+  height: 30%;
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.22);
   pointer-events: none;
@@ -611,67 +648,54 @@ onUnmounted(() => clearInterval(timerInterval))
   position: absolute;
   inset: 6%;
   border-radius: 50%;
-  border: 5px solid rgba(0, 0, 0, 0.22);
+  border: 4px solid rgba(0, 0, 0, 0.22);
   pointer-events: none;
 }
 
-.chess-piece {
-  font-size: clamp(30px, 6.2vw, 48px);
-  line-height: 1;
+.chess-piece-img {
+  width: 84%;
+  height: 84%;
+  object-fit: contain;
   z-index: 2;
-  transition: transform 0.1s;
+  pointer-events: none;
 }
 
-.chess-piece:hover {
-  transform: scale(1.06);
-}
-
-.piece-white {
-  color: #ffffff;
-  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.75);
-}
-
-.piece-black {
-  color: #181715;
-  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.25);
-}
-
-/* Оверлей кінця партії */
 .game-over-modal {
   position: absolute;
   inset: 0;
-  background: rgba(22, 21, 18, 0.82);
+  background: rgba(22, 21, 18, 0.85);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 10;
+  padding: 16px;
 }
 
 .game-over-card {
   background: var(--bg-sidebar);
   border: 1px solid var(--border-color);
-  padding: 24px 30px;
+  padding: 20px 24px;
   border-radius: 12px;
   text-align: center;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7);
+  max-width: 280px;
+  width: 100%;
 }
 
 .game-over-card h2 {
-  font-size: 24px;
+  font-size: 22px;
   margin-bottom: 6px;
 }
 
 .game-over-card p {
   color: var(--text-muted);
-  margin-bottom: 18px;
+  margin-bottom: 16px;
+  font-size: 14px;
 }
 
-/* ПРАВА ПАНЕЛЬ */
+/* ПАНЕЛЬ КЕРУВАННЯ */
 .control-panel {
-  width: 340px;
-  max-width: 92vw;
-  height: 620px;
-  max-height: 85vh;
+  width: 320px;
+  height: min(636px, 84vh);
   background: var(--bg-sidebar);
   border: 1px solid var(--border-color);
   border-radius: 10px;
@@ -681,17 +705,18 @@ onUnmounted(() => clearInterval(timerInterval))
 }
 
 .panel-header {
-  padding: 16px;
+  padding: 14px;
   background: var(--bg-panel);
   border-bottom: 1px solid var(--border-color);
   text-align: center;
+  font-size: 15px;
 }
 
 .time-presets {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  padding: 14px;
+  gap: 6px;
+  padding: 10px 12px;
   border-bottom: 1px solid var(--border-color);
 }
 
@@ -699,10 +724,10 @@ onUnmounted(() => clearInterval(timerInterval))
   background: var(--bg-panel);
   border: 1px solid var(--border-color);
   color: #fff;
-  padding: 9px;
+  padding: 8px 4px;
   border-radius: 6px;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .time-btn.active,
@@ -712,54 +737,57 @@ onUnmounted(() => clearInterval(timerInterval))
 }
 
 .puzzle-box {
-  padding: 14px;
+  padding: 12px;
   background: var(--bg-panel);
   border-bottom: 1px solid var(--border-color);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .puzzle-task {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
+}
+
+.puzzle-feedback {
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .puzzle-feedback.success {
   color: var(--accent-green);
-  font-weight: 700;
 }
 
 .puzzle-feedback.error {
   color: #ef4444;
-  font-weight: 700;
 }
 
 .moves-history {
   flex: 1;
   overflow-y: auto;
-  padding: 12px 14px;
+  padding: 10px 12px;
 }
 
 .moves-title {
-  font-size: 12px;
+  font-size: 11px;
   text-transform: uppercase;
   color: var(--text-muted);
   font-weight: 700;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .moves-empty {
   color: var(--text-muted);
   font-size: 13px;
-  padding: 20px 0;
+  padding: 16px 0;
   text-align: center;
 }
 
 .move-row {
   display: grid;
-  grid-template-columns: 36px 1fr 1fr;
-  padding: 5px 8px;
+  grid-template-columns: 32px 1fr 1fr;
+  padding: 4px 8px;
   font-size: 13px;
   border-radius: 4px;
 }
@@ -777,12 +805,12 @@ onUnmounted(() => clearInterval(timerInterval))
 }
 
 .panel-actions {
-  padding: 14px;
+  padding: 12px;
   background: var(--bg-panel);
   border-top: 1px solid var(--border-color);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .btn-primary-green {
@@ -790,12 +818,11 @@ onUnmounted(() => clearInterval(timerInterval))
   background: var(--accent-green);
   color: #fff;
   border: none;
-  border-bottom: 4px solid var(--accent-green-shadow);
-  padding: 13px;
+  border-bottom: 3px solid var(--accent-green-shadow);
+  padding: 11px;
   border-radius: 8px;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 800;
-  transition: background 0.15s;
 }
 
 .btn-primary-green:hover {
@@ -812,18 +839,149 @@ onUnmounted(() => clearInterval(timerInterval))
   background: var(--bg-hover);
   color: #fff;
   border: 1px solid var(--border-color);
-  padding: 9px;
+  padding: 8px;
   border-radius: 6px;
   font-size: 13px;
   font-weight: 600;
 }
 
-.btn-secondary:hover {
-  background: #3c3935;
-}
-
 .btn-secondary.danger:hover {
   border-color: #ef4444;
   color: #fca5a5;
+}
+
+/* АДАПТАЦІЯ ПІД ПЛАНШЕТ (768px - 1024px) */
+@media (max-width: 1024px) and (min-width: 768px) {
+  .chess-workspace {
+    gap: 16px;
+    padding: 14px;
+  }
+  .board-column {
+    width: min(460px, 56vw);
+  }
+  .control-panel {
+    width: 260px;
+    height: min(550px, 82vh);
+  }
+}
+
+/* АДАПТАЦІЯ ПІД ТЕЛЕФОН (< 768px) — вигляд нативного мобільного додатку */
+@media (max-width: 767px) {
+  .desktop-only {
+    display: none;
+  }
+
+  .chess-layout {
+    flex-direction: column;
+    padding-bottom: 64px; /* відступ під нижній таб-бар */
+  }
+
+  .mobile-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    background: var(--bg-sidebar);
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .mobile-brand {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 18px;
+    font-weight: 800;
+  }
+
+  .mobile-knight {
+    color: var(--accent-green);
+    font-size: 22px;
+  }
+
+  .mobile-brand .accent {
+    color: var(--accent-green);
+  }
+
+  .mobile-mode-pill {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    padding: 4px 10px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .chess-workspace {
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 8px;
+    padding: 8px 0 0;
+  }
+
+  .board-column {
+    width: 100%;
+    gap: 6px;
+  }
+
+  .player-bar {
+    border-radius: 0;
+    padding: 6px 12px;
+    background: transparent;
+  }
+
+  .board-wrapper {
+    border-radius: 0;
+    width: 100vw;
+    max-width: 100%;
+  }
+
+  .control-panel {
+    width: 100%;
+    height: auto;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    background: transparent;
+    border-top: none;
+  }
+
+  /* На телефоні ходи йдуть компактною горизонтальною стрічкою в 1 рядок */
+  .moves-history {
+    padding: 6px 12px;
+    background: var(--bg-panel);
+    border-top: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+  }
+
+  .moves-empty {
+    padding: 2px 0;
+    font-size: 12px;
+  }
+
+  .moves-list {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .move-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    background: rgba(255, 255, 255, 0.05) !important;
+    font-size: 12px;
+  }
+
+  .panel-actions {
+    background: transparent;
+    border-top: none;
+    padding: 10px 12px;
+  }
 }
 </style>
