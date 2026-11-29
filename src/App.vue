@@ -1,20 +1,114 @@
 <template>
   <div class="chess-layout">
-    <Sidebar :active-tab="mode" @select-mode="switchMode" />
+    <Sidebar
+      :active-tab="mode"
+      :user="currentUser"
+      @select-mode="switchMode"
+      @open-auth="openAuthModal"
+      @logout="handleLogout"
+    />
 
-    <!-- Мобільна компактна шапка (видно лише на телефоні) -->
+    <!-- Мобільна верхня шапка -->
     <header class="mobile-header">
       <div class="mobile-brand">
         <span class="mobile-knight">♞</span>
         <span>Chess<span class="accent">.ua</span></span>
       </div>
-      <div class="mobile-mode-pill">
-        {{ mode === 'bot' ? '🤖 Проти бота' : mode === 'puzzles' ? '🧩 Задачі' : '⚔️ 1 на 1' }}
+
+      <div v-if="!currentUser" class="mobile-auth-actions">
+        <button type="button" class="m-btn-login" @click="openAuthModal('login')">Log In</button>
+        <button type="button" class="m-btn-signup" @click="openAuthModal('signup')">Sign Up</button>
+      </div>
+      <div v-else class="mobile-user-pill">
+        <span>⭐ {{ currentUser.rating }}</span>
+        <button type="button" class="m-logout" @click="handleLogout">Вийти</button>
       </div>
     </header>
 
-    <main class="chess-workspace">
-      <!-- КОЛОНКА З ДОШКОЮ -->
+    <!-- =========================================================
+         1. ЕКРАН ДЛЯ НЕЗАРЕЄСТРОВАНИХ КОРИСТУВАЧІВ (як на Chess.com)
+         ========================================================= -->
+    <main v-if="!currentUser" class="guest-landing">
+      <div class="landing-container">
+        <!-- Ліва частина: демонстраційна дошка з матом як на скріншоті -->
+        <div class="landing-board-box">
+          <div class="chess-board demo-board">
+            <template v-for="rowIdx in [0, 1, 2, 3, 4, 5, 6, 7]" :key="rowIdx">
+              <div
+                v-for="colIdx in [0, 1, 2, 3, 4, 5, 6, 7]"
+                :key="`${rowIdx}-${colIdx}`"
+                class="board-square"
+                :class="[
+                  isLightSquare(rowIdx, colIdx) ? 'sq-light' : 'sq-dark',
+                  {
+                    'sq-demo-check': squareName(rowIdx, colIdx) === 'e8',
+                    'sq-last-move':
+                      squareName(rowIdx, colIdx) === 'h5' ||
+                      squareName(rowIdx, colIdx) === 'f7'
+                  }
+                ]"
+              >
+                <!-- Червоний значок мату біля чорного короля на e8 -->
+                <span v-if="squareName(rowIdx, colIdx) === 'e8'" class="mate-badge-red">
+                  #
+                </span>
+                <!-- Зелена корона переможця біля білого короля на e1 -->
+                <span v-if="squareName(rowIdx, colIdx) === 'e1'" class="win-badge-green">
+                  ♛
+                </span>
+
+                <img
+                  v-if="demoBoard[rowIdx]?.[colIdx]"
+                  :src="
+                    getPieceSvg(
+                      demoBoard[rowIdx][colIdx].color,
+                      demoBoard[rowIdx][colIdx].type
+                    )
+                  "
+                  class="chess-piece-img"
+                  alt=""
+                />
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- Права частина: заголовок + кнопка Get Started -->
+        <div class="landing-hero">
+          <h1 class="hero-title">
+            Play Chess Online<br />
+            on the #1 Site!
+          </h1>
+          <p class="hero-subtitle">
+            Приєднуйтесь до шахової спільноти, грайте проти комп'ютера, вирішуйте задачі та зберігайте свій прогрес!
+          </p>
+
+          <button
+            type="button"
+            class="btn-get-started"
+            @click="openAuthModal('signup')"
+          >
+            Get Started
+          </button>
+
+          <div class="hero-stats">
+            <div class="stat-item">
+              <strong>100%</strong>
+              <span>Безкоштовна гра</span>
+            </div>
+            <div class="stat-item">
+              <strong>Elo</strong>
+              <span>Система рейтингу</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- =========================================================
+         2. ПОВНОЦІННА ІГРОВА ЗОНА ДЛЯ ЗАРЕЄСТРОВАНИХ ГРАВЦІВ
+         ========================================================= -->
+    <main v-else class="chess-workspace">
       <section class="board-column">
         <!-- Верхній гравець -->
         <div class="player-bar">
@@ -24,7 +118,7 @@
             </div>
             <div class="player-meta">
               <div class="player-name">
-                {{ mode === 'bot' ? 'Stockfish Lite' : 'Чорні' }}
+                {{ mode === 'bot' ? 'Stockfish Lite (Бот)' : 'Чорні фігури' }}
               </div>
               <div class="captured-pieces">
                 <span v-for="(p, i) in capturedByBlack" :key="i">{{ unicodePiece(p, 'w') }}</span>
@@ -74,7 +168,6 @@
                   :class="getPieceAt(rowIdx, colIdx) ? 'capture-ring' : 'move-dot'"
                 ></span>
 
-                <!-- Універсальна SVG-фігура (однаково чітка на iOS, Android та ПК) -->
                 <img
                   v-if="getPieceAt(rowIdx, colIdx)"
                   :src="getPieceSvg(getPieceAt(rowIdx, colIdx).color, getPieceAt(rowIdx, colIdx).type)"
@@ -102,7 +195,9 @@
           <div class="player-info">
             <div class="player-avatar white-avatar">♔</div>
             <div class="player-meta">
-              <div class="player-name">Ви (Білі)</div>
+              <div class="player-name">
+                {{ currentUser.username }} ({{ currentUser.rating }})
+              </div>
               <div class="captured-pieces">
                 <span v-for="(p, i) in capturedByWhite" :key="i">{{ unicodePiece(p, 'b') }}</span>
               </div>
@@ -114,7 +209,7 @@
         </div>
       </section>
 
-      <!-- ПАНЕЛЬ КЕРУВАННЯ ТА ХОДІВ -->
+      <!-- ПРАВА ПАНЕЛЬ -->
       <aside class="control-panel">
         <div class="panel-header desktop-only">
           <h3>
@@ -128,7 +223,6 @@
           </h3>
         </div>
 
-        <!-- Тайм-контроль -->
         <div v-if="mode !== 'puzzles'" class="time-presets">
           <button
             v-for="sec in [180, 300, 600]"
@@ -142,7 +236,6 @@
           </button>
         </div>
 
-        <!-- Завдання для режиму задач -->
         <div v-if="mode === 'puzzles'" class="puzzle-box">
           <p class="puzzle-task">{{ currentPuzzle.hint }}</p>
           <p v-if="puzzleStatus" class="puzzle-feedback" :class="puzzleStatusType">
@@ -153,7 +246,6 @@
           </button>
         </div>
 
-        <!-- Історія ходів (на ПК вертикальний список, на телефоні — компактна горизонтальна стрічка) -->
         <div class="moves-history">
           <div class="moves-title desktop-only">Хід партії</div>
           <div v-if="movePairs.length === 0" class="moves-empty">
@@ -168,7 +260,6 @@
           </div>
         </div>
 
-        <!-- Кнопки дій -->
         <div class="panel-actions">
           <button type="button" class="btn-primary-green" @click="resetGame">
             ▶ Нова гра
@@ -189,6 +280,14 @@
         </div>
       </aside>
     </main>
+
+    <!-- Модальне вікно реєстрації / входу -->
+    <AuthModal
+      v-if="showAuthModal"
+      :initial-mode="authModalMode"
+      @close="showAuthModal = false"
+      @authenticated="onUserAuthenticated"
+    />
   </div>
 </template>
 
@@ -196,9 +295,37 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { Chess } from 'chess.js'
 import Sidebar from './components/Sidebar.vue'
+import AuthModal from './components/AuthModal.vue'
+import { getCurrentUser, logoutUser, updateUserStats } from './utils/storage.js'
 
 const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
 
+// Стан користувача та авторизації
+const currentUser = ref(getCurrentUser())
+const showAuthModal = ref(false)
+const authModalMode = ref('signup')
+
+const openAuthModal = (targetMode = 'signup') => {
+  authModalMode.value = targetMode
+  showAuthModal.value = true
+}
+
+const onUserAuthenticated = (user) => {
+  currentUser.value = user
+  showAuthModal.value = false
+  resetGame()
+}
+
+const handleLogout = () => {
+  logoutUser()
+  currentUser.value = null
+}
+
+// Демонстраційна позиція для незареєстрованих (Дитячий мат як на скріншоті Chess.com)
+const demoChess = new Chess('r1bqk2r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4')
+const demoBoard = demoChess.board()
+
+// Ігрова логіка
 const mode = ref('bot')
 const isFlipped = ref(false)
 const initialTime = ref(300)
@@ -261,7 +388,6 @@ const isKingInCheckSquare = (sq) => {
   return piece && piece.type === 'k' && piece.color === turn.value
 }
 
-// Класичні векторні шахові фігури Wikimedia Cburnett (однаково чіткі на всіх телефонах і ПК)
 const pieceSvgMap = {
   wp: 'https://upload.wikimedia.org/wikipedia/commons/4/45/Chess_plt45.svg',
   wr: 'https://upload.wikimedia.org/wikipedia/commons/7/72/Chess_rlt45.svg',
@@ -286,20 +412,28 @@ const unicodePiece = (type, color) => {
   return map[color]?.[type] || ''
 }
 
+const recordGameOutcome = (outcome) => {
+  if (!currentUser.value || mode.value === 'puzzles') return
+  const updated = updateUserStats(currentUser.value.email, { result: outcome })
+  if (updated) currentUser.value = updated
+}
+
 const syncState = () => {
   boardState.value = chess.board()
   turn.value = chess.turn()
   history.value = chess.history()
 
-  if (chess.isCheckmate()) {
+  if (chess.isCheckmate() && !gameOver.value) {
     gameOver.value = true
-    const winner = chess.turn() === 'w' ? 'Чорні' : 'Білі'
-    gameResultTitle.value = `${winner} перемогли!`
-    gameResultSubtitle.value = 'Мат на дошці'
-  } else if (chess.isDraw()) {
+    const whiteWon = chess.turn() === 'b'
+    gameResultTitle.value = whiteWon ? 'Білі перемогли!' : 'Чорні перемогли!'
+    gameResultSubtitle.value = whiteWon ? 'Мат! +12 Elo' : 'Мат! -10 Elo'
+    recordGameOutcome(whiteWon ? 'win' : 'loss')
+  } else if (chess.isDraw() && !gameOver.value) {
     gameOver.value = true
     gameResultTitle.value = 'Нічия!'
-    gameResultSubtitle.value = 'Пат або недостатньо матеріалу'
+    gameResultSubtitle.value = 'Пат або недостатньо матеріалу (+2 Elo)'
+    recordGameOutcome('draw')
   }
 }
 
@@ -356,23 +490,31 @@ const handleSquareClick = (sq) => {
       lastMove.value = { from: moveObj.from, to: moveObj.to }
       selectedSquare.value = null
       legalTargets.value = []
-      syncState()
 
       if (mode.value === 'puzzles') {
+        boardState.value = chess.board()
+        history.value = chess.history()
         if (moveObj.san === currentPuzzle.value.solutionSan || chess.isCheckmate()) {
-          puzzleStatus.value = '✅ Задачу вирішено!'
+          puzzleStatus.value = '✅ Задачу вирішено! (+5 Elo)'
           puzzleStatusType.value = 'success'
+          if (currentUser.value) {
+            const updated = updateUserStats(currentUser.value.email, { puzzleSolved: true })
+            if (updated) currentUser.value = updated
+          }
         } else {
           puzzleStatus.value = '❌ Спробуйте інший хід'
           puzzleStatusType.value = 'error'
           setTimeout(() => {
             chess.undo()
             lastMove.value = null
-            syncState()
+            boardState.value = chess.board()
+            history.value = chess.history()
           }, 600)
         }
         return
       }
+
+      syncState()
 
       if (mode.value === 'bot' && !gameOver.value) {
         setTimeout(makeBotMove, 360)
@@ -424,9 +566,10 @@ const setTimeControl = (sec) => {
 
 const resignGame = () => {
   gameOver.value = true
-  const winner = turn.value === 'w' ? 'Чорні' : 'Білі'
-  gameResultTitle.value = `${winner} перемогли!`
-  gameResultSubtitle.value = 'Суперник здався'
+  const whiteLost = turn.value === 'w'
+  gameResultTitle.value = whiteLost ? 'Чорні перемогли!' : 'Білі перемогли!'
+  gameResultSubtitle.value = whiteLost ? 'Ви здалися (-10 Elo)' : 'Суперник здався (+12 Elo)'
+  recordGameOutcome(whiteLost ? 'loss' : 'win')
 }
 
 const formatTime = (seconds) => {
@@ -438,20 +581,24 @@ const formatTime = (seconds) => {
 let timerInterval = null
 onMounted(() => {
   timerInterval = setInterval(() => {
-    if (gameOver.value || mode.value === 'puzzles' || history.value.length === 0) return
+    if (!currentUser.value || gameOver.value || mode.value === 'puzzles' || history.value.length === 0) {
+      return
+    }
     if (turn.value === 'w') {
       if (whiteTime.value > 0) whiteTime.value--
       else {
         gameOver.value = true
         gameResultTitle.value = 'Чорні перемогли!'
-        gameResultSubtitle.value = 'Час білих вичерпано'
+        gameResultSubtitle.value = 'Час білих вичерпано (-10 Elo)'
+        recordGameOutcome('loss')
       }
     } else {
       if (blackTime.value > 0) blackTime.value--
       else {
         gameOver.value = true
         gameResultTitle.value = 'Білі перемогли!'
-        gameResultSubtitle.value = 'Час чорних вичерпано'
+        gameResultSubtitle.value = 'Час чорних вичерпано (+12 Elo)'
+        recordGameOutcome('win')
       }
     }
   }, 1000)
@@ -471,6 +618,144 @@ onUnmounted(() => clearInterval(timerInterval))
   display: none;
 }
 
+/* =========================================
+   ГОЛОВНА СТОРІНКА ДЛЯ ГОСТЕЙ (CHESS.COM)
+   ========================================= */
+.guest-landing {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 32px;
+  background: #302e2b;
+}
+
+.landing-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 56px;
+  max-width: 1040px;
+  width: 100%;
+}
+
+.landing-board-box {
+  width: min(460px, 46vw);
+  aspect-ratio: 1 / 1;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  flex-shrink: 0;
+}
+
+.sq-demo-check {
+  background-color: #e04b4b !important;
+}
+
+.mate-badge-red {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 24px;
+  height: 24px;
+  background: #dc2626;
+  color: #fff;
+  font-weight: 900;
+  font-size: 13px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.win-badge-green {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 24px;
+  height: 24px;
+  background: #81b64c;
+  color: #fff;
+  font-size: 13px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.landing-hero {
+  max-width: 420px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.hero-title {
+  font-size: clamp(32px, 3.8vw, 46px);
+  font-weight: 900;
+  line-height: 1.12;
+  margin-bottom: 14px;
+  color: #ffffff;
+}
+
+.hero-subtitle {
+  font-size: 16px;
+  color: #c5c2bc;
+  line-height: 1.5;
+  margin-bottom: 26px;
+}
+
+.btn-get-started {
+  width: 100%;
+  max-width: 320px;
+  background: #81b64c;
+  color: #fff;
+  border: none;
+  border-bottom: 5px solid #45753c;
+  padding: 16px 24px;
+  border-radius: 10px;
+  font-size: 21px;
+  font-weight: 800;
+  transition: transform 0.1s, background 0.15s;
+}
+
+.btn-get-started:hover {
+  background: #96c961;
+  transform: translateY(-1px);
+}
+
+.hero-stats {
+  display: flex;
+  gap: 32px;
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid #423f3b;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stat-item strong {
+  font-size: 18px;
+  color: #fff;
+}
+
+.stat-item span {
+  font-size: 12px;
+  color: #b0aea9;
+}
+
+/* =========================================
+   ІГРОВА ЗОНА ДЛЯ ЗАРЕЄСТРОВАНИХ
+   ========================================= */
 .chess-workspace {
   flex: 1;
   display: flex;
@@ -692,7 +977,6 @@ onUnmounted(() => clearInterval(timerInterval))
   font-size: 14px;
 }
 
-/* ПАНЕЛЬ КЕРУВАННЯ */
 .control-panel {
   width: 320px;
   height: min(636px, 84vh);
@@ -850,8 +1134,14 @@ onUnmounted(() => clearInterval(timerInterval))
   color: #fca5a5;
 }
 
-/* АДАПТАЦІЯ ПІД ПЛАНШЕТ (768px - 1024px) */
+/* ПЛАНШЕТ */
 @media (max-width: 1024px) and (min-width: 768px) {
+  .landing-container {
+    gap: 28px;
+  }
+  .landing-board-box {
+    width: 340px;
+  }
   .chess-workspace {
     gap: 16px;
     padding: 14px;
@@ -865,7 +1155,7 @@ onUnmounted(() => clearInterval(timerInterval))
   }
 }
 
-/* АДАПТАЦІЯ ПІД ТЕЛЕФОН (< 768px) — вигляд нативного мобільного додатку */
+/* ТЕЛЕФОН */
 @media (max-width: 767px) {
   .desktop-only {
     display: none;
@@ -873,7 +1163,7 @@ onUnmounted(() => clearInterval(timerInterval))
 
   .chess-layout {
     flex-direction: column;
-    padding-bottom: 64px; /* відступ під нижній таб-бар */
+    padding-bottom: 64px;
   }
 
   .mobile-header {
@@ -902,14 +1192,70 @@ onUnmounted(() => clearInterval(timerInterval))
     color: var(--accent-green);
   }
 
-  .mobile-mode-pill {
-    background: var(--bg-panel);
-    border: 1px solid var(--border-color);
-    padding: 4px 10px;
-    border-radius: 99px;
-    font-size: 12px;
+  .mobile-auth-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .m-btn-login {
+    background: #383633;
+    color: #fff;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
     font-weight: 700;
-    color: var(--text-muted);
+  }
+
+  .m-btn-signup {
+    background: #81b64c;
+    color: #fff;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 800;
+  }
+
+  .mobile-user-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent-green);
+  }
+
+  .m-logout {
+    background: #383633;
+    border: none;
+    color: #fff;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+  }
+
+  /* Адаптивний лендінг для телефону */
+  .guest-landing {
+    padding: 18px 16px;
+  }
+
+  .landing-container {
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  .landing-board-box {
+    width: min(340px, 88vw);
+  }
+
+  .hero-title {
+    font-size: 28px;
+  }
+
+  .hero-subtitle {
+    font-size: 14px;
+    margin-bottom: 18px;
   }
 
   .chess-workspace {
@@ -941,13 +1287,10 @@ onUnmounted(() => clearInterval(timerInterval))
     width: 100%;
     height: auto;
     border-radius: 0;
-    border-left: none;
-    border-right: none;
+    border: none;
     background: transparent;
-    border-top: none;
   }
 
-  /* На телефоні ходи йдуть компактною горизонтальною стрічкою в 1 рядок */
   .moves-history {
     padding: 6px 12px;
     background: var(--bg-panel);
