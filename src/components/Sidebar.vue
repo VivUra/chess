@@ -1,16 +1,18 @@
 <template>
     <aside class="chess-sidebar">
-      <div class="brand-logo" @click="$emit('select-mode', 'play')">
-        <span class="pawn-icon">♞</span>
-        <span class="brand-text">Chess<span class="brand-accent">.ua</span></span>
+      <!-- Логотип -->
+      <div class="brand-logo" @click="$emit('navigate', 'home')">
+        <span class="pawn-icon">♟</span>
+        <span class="brand-text">Chess<span class="brand-sub">.ua</span></span>
       </div>
   
+      <!-- Основне меню -->
       <nav class="sidebar-nav">
         <button
           type="button"
           class="nav-item"
-          :class="{ active: activeTab === 'play' }"
-          @click="$emit('select-mode', 'play')"
+          :class="{ active: activeView === 'play' }"
+          @click="$emit('navigate', 'play')"
         >
           <span class="nav-icon">♟️</span>
           <span class="nav-label">Грати</span>
@@ -19,82 +21,116 @@
         <button
           type="button"
           class="nav-item"
-          :class="{ active: activeTab === 'bot' }"
-          @click="$emit('select-mode', 'bot')"
+          :class="{ active: activeView === 'puzzles' }"
+          @click="$emit('navigate', 'puzzles')"
         >
-          <span class="nav-icon">🤖</span>
-          <span class="nav-label">Бот</span>
+          <span class="nav-icon">🧩</span>
+          <span class="nav-label">Завдання</span>
         </button>
   
         <button
           type="button"
           class="nav-item"
-          :class="{ active: activeTab === 'puzzles' }"
-          @click="$emit('select-mode', 'puzzles')"
+          :class="{ active: activeView === 'learn' }"
+          @click="$emit('navigate', 'learn')"
         >
-          <span class="nav-icon">🧩</span>
-          <span class="nav-label">Задачі</span>
+          <span class="nav-icon">🎓</span>
+          <span class="nav-label">Навчання</span>
+        </button>
+  
+        <button
+          type="button"
+          class="nav-item"
+          :class="{ active: activeView === 'bot' }"
+          @click="$emit('navigate', 'bot')"
+        >
+          <span class="nav-icon">🤖</span>
+          <span class="nav-label">Тренування</span>
+        </button>
+  
+        <button
+          type="button"
+          class="nav-item desktop-tablet-only"
+          :class="{ active: activeView === 'home' }"
+          @click="$emit('navigate', 'home')"
+        >
+          <span class="nav-icon">🏠</span>
+          <span class="nav-label">Головна</span>
         </button>
       </nav>
   
-      <div class="sidebar-bottom">
-        <div class="theme-badge">🌙 Dark Mode</div>
+      <!-- Нижній блок профілю в сайдбарі -->
+      <div class="sidebar-footer">
+        <div class="sidebar-search">🔍 Пошук</div>
+        <div class="sidebar-user" @click="$emit('navigate', 'home')">
+          <span class="mini-avatar">K</span>
+          <span class="mini-nick">VivUra 🇺🇦</span>
+        </div>
+        <div class="sidebar-tools">
+          <span title="Світла/Темна тема">🌙</span>
+          <span title="Повідомлення">✉️</span>
+          <span title="Друзі">👥</span>
+          <span title="Налаштування">⚙️</span>
+        </div>
       </div>
     </aside>
   </template>
   
   <script setup>
   defineProps({
-    activeTab: {
+    activeView: {
       type: String,
-      default: 'play'
+      default: 'home'
     }
   })
   
-  defineEmits(['select-mode'])
+  defineEmits(['navigate'])
   </script>
   
   <style scoped>
   .chess-sidebar {
-    width: 200px;
-    background: var(--bg-sidebar);
-    border-right: 1px solid var(--border-color);
+    width: 170px;
+    background: #262421;
+    border-right: 1px solid #33312e;
     display: flex;
     flex-direction: column;
-    padding: 16px 10px;
+    padding: 12px 8px;
     flex-shrink: 0;
-    z-index: 30;
+    z-index: 40;
   }
   
   .brand-logo {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 6px 10px 20px;
+    gap: 6px;
+    padding: 6px 8px 16px;
     cursor: pointer;
     user-select: none;
   }
   
   .pawn-icon {
-    font-size: 30px;
-    color: var(--accent-green);
+    font-size: 28px;
+    color: #81b64c;
     line-height: 1;
   }
   
   .brand-text {
-    font-size: 22px;
+    font-size: 21px;
     font-weight: 800;
+    color: #fff;
     letter-spacing: -0.5px;
   }
   
-  .brand-accent {
-    color: var(--accent-green);
+  .brand-sub {
+    font-size: 14px;
+    font-weight: 600;
+    color: #b0aea9;
   }
   
   .sidebar-nav {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 2px;
   }
   
   .nav-item {
@@ -103,75 +139,119 @@
     gap: 12px;
     background: transparent;
     border: none;
-    color: var(--text-muted);
-    font-size: 15px;
+    color: #d6d4d0;
+    font-size: 14px;
     font-weight: 700;
-    padding: 12px 14px;
-    border-radius: 8px;
+    padding: 10px 10px;
+    border-radius: 6px;
     text-align: left;
-    transition: all 0.15s;
+    transition: background 0.15s;
   }
   
   .nav-item:hover {
-    background: var(--bg-hover);
+    background: #302e2b;
     color: #fff;
   }
   
   .nav-item.active {
-    background: var(--bg-hover);
+    background: #302e2b;
     color: #fff;
-    border-left: 4px solid var(--accent-green);
   }
   
   .nav-icon {
-    font-size: 20px;
-    line-height: 1;
-  }
-  
-  .sidebar-bottom {
-    margin-top: auto;
-    padding-top: 14px;
-    border-top: 1px solid var(--border-color);
-  }
-  
-  .theme-badge {
-    font-size: 12px;
-    color: var(--text-muted);
+    font-size: 19px;
+    width: 22px;
     text-align: center;
-    padding: 8px;
-    background: var(--bg-panel);
+  }
+  
+  .sidebar-footer {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 6px 4px;
+  }
+  
+  .sidebar-search {
+    font-size: 13px;
+    color: #9e9c98;
+    padding: 6px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  
+  .sidebar-search:hover {
+    background: #302e2b;
+    color: #fff;
+  }
+  
+  .sidebar-user {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 6px;
+    cursor: pointer;
     border-radius: 6px;
   }
   
-  /* ПЛАНШЕТ (768px - 1024px): компактна бокова панель з іконками */
+  .sidebar-user:hover {
+    background: #302e2b;
+  }
+  
+  .mini-avatar {
+    width: 24px;
+    height: 24px;
+    background: #1ca39e;
+    color: #fff;
+    font-weight: 800;
+    font-size: 13px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .mini-nick {
+    font-size: 13px;
+    font-weight: 700;
+    color: #e5e5e5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  
+  .sidebar-tools {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 6px;
+    color: #9e9c98;
+    font-size: 14px;
+  }
+  
+  /* ПЛАНШЕТ (768px - 1024px) */
   @media (max-width: 1024px) and (min-width: 768px) {
     .chess-sidebar {
-      width: 76px;
-      padding: 14px 8px;
+      width: 72px;
       align-items: center;
+      padding: 12px 4px;
     }
     .brand-text,
-    .sidebar-bottom {
+    .nav-label,
+    .sidebar-search,
+    .mini-nick,
+    .sidebar-tools {
       display: none;
     }
     .brand-logo {
-      padding: 4px 0 18px;
-      justify-content: center;
+      padding: 4px 0 14px;
     }
     .nav-item {
-      flex-direction: column;
-      gap: 4px;
-      padding: 10px 6px;
-      font-size: 11px;
-      text-align: center;
-      border-left: none !important;
-    }
-    .nav-item.active {
-      box-shadow: inset 0 -3px 0 var(--accent-green);
+      justify-content: center;
+      padding: 12px;
     }
   }
   
-  /* ТЕЛЕФОН (< 768px): фіксований нижній таб-бар як у мобільному додатку */
+  /* ТЕЛЕФОН (< 768px): нижня навігація */
   @media (max-width: 767px) {
     .chess-sidebar {
       position: fixed;
@@ -179,42 +259,35 @@
       left: 0;
       right: 0;
       width: 100%;
-      height: 60px;
+      height: 58px;
       flex-direction: row;
       align-items: center;
-      justify-content: space-around;
-      padding: 4px 8px env(safe-area-inset-bottom);
+      padding: 4px;
       border-right: none;
-      border-top: 1px solid var(--border-color);
-      background: #1e1c19;
+      border-top: 1px solid #383633;
+      background: #1f1e1b;
     }
     .brand-logo,
-    .sidebar-bottom {
+    .sidebar-footer,
+    .desktop-tablet-only {
       display: none;
     }
     .sidebar-nav {
       flex-direction: row;
       width: 100%;
       justify-content: space-around;
-      gap: 0;
     }
     .nav-item {
       flex: 1;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      gap: 3px;
-      padding: 6px 4px;
+      gap: 2px;
+      padding: 6px 2px;
       font-size: 11px;
-      border-radius: 6px;
-      border-left: none !important;
     }
     .nav-item.active {
       background: transparent;
-      color: var(--accent-green);
-    }
-    .nav-icon {
-      font-size: 20px;
+      color: #81b64c;
     }
   }
   </style>
