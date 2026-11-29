@@ -25,12 +25,9 @@
       </div>
     </header>
 
-    <!-- =========================================================
-         1. ЕКРАН ДЛЯ НЕЗАРЕЄСТРОВАНИХ КОРИСТУВАЧІВ (як на Chess.com)
-         ========================================================= -->
+    <!-- ЕКРАН ДЛЯ НЕЗАРЕЄСТРОВАНИХ КОРИСТУВАЧІВ -->
     <main v-if="!currentUser" class="guest-landing">
       <div class="landing-container">
-        <!-- Ліва частина: демонстраційна дошка з матом як на скріншоті -->
         <div class="landing-board-box">
           <div class="chess-board demo-board">
             <template v-for="rowIdx in [0, 1, 2, 3, 4, 5, 6, 7]" :key="rowIdx">
@@ -48,23 +45,12 @@
                   }
                 ]"
               >
-                <!-- Червоний значок мату біля чорного короля на e8 -->
-                <span v-if="squareName(rowIdx, colIdx) === 'e8'" class="mate-badge-red">
-                  #
-                </span>
-                <!-- Зелена корона переможця біля білого короля на e1 -->
-                <span v-if="squareName(rowIdx, colIdx) === 'e1'" class="win-badge-green">
-                  ♛
-                </span>
+                <span v-if="squareName(rowIdx, colIdx) === 'e8'" class="mate-badge-red">#</span>
+                <span v-if="squareName(rowIdx, colIdx) === 'e1'" class="win-badge-green">♛</span>
 
                 <img
                   v-if="demoBoard[rowIdx]?.[colIdx]"
-                  :src="
-                    getPieceSvg(
-                      demoBoard[rowIdx][colIdx].color,
-                      demoBoard[rowIdx][colIdx].type
-                    )
-                  "
+                  :src="getPieceSvg(demoBoard[rowIdx][colIdx].color, demoBoard[rowIdx][colIdx].type)"
                   class="chess-piece-img"
                   alt=""
                 />
@@ -73,7 +59,6 @@
           </div>
         </div>
 
-        <!-- Права частина: заголовок + кнопка Get Started -->
         <div class="landing-hero">
           <h1 class="hero-title">
             Play Chess Online<br />
@@ -83,11 +68,7 @@
             Приєднуйтесь до шахової спільноти, грайте проти комп'ютера, вирішуйте задачі та зберігайте свій прогрес!
           </p>
 
-          <button
-            type="button"
-            class="btn-get-started"
-            @click="openAuthModal('signup')"
-          >
+          <button type="button" class="btn-get-started" @click="openAuthModal('signup')">
             Get Started
           </button>
 
@@ -105,12 +86,9 @@
       </div>
     </main>
 
-    <!-- =========================================================
-         2. ПОВНОЦІННА ІГРОВА ЗОНА ДЛЯ ЗАРЕЄСТРОВАНИХ ГРАВЦІВ
-         ========================================================= -->
+    <!-- ІГРОВА ЗОНА ДЛЯ ЗАРЕЄСТРОВАНИХ ГРАВЦІВ -->
     <main v-else class="chess-workspace">
       <section class="board-column">
-        <!-- Верхній гравець -->
         <div class="player-bar">
           <div class="player-info">
             <div class="player-avatar black-avatar">
@@ -130,7 +108,6 @@
           </div>
         </div>
 
-        <!-- ДОШКА 8x8 -->
         <div class="board-wrapper">
           <div class="chess-board">
             <template v-for="rowIdx in displayRows" :key="rowIdx">
@@ -190,7 +167,6 @@
           </div>
         </div>
 
-        <!-- Нижній гравець -->
         <div class="player-bar">
           <div class="player-info">
             <div class="player-avatar white-avatar">♔</div>
@@ -209,7 +185,6 @@
         </div>
       </section>
 
-      <!-- ПРАВА ПАНЕЛЬ -->
       <aside class="control-panel">
         <div class="panel-header desktop-only">
           <h3>
@@ -281,7 +256,6 @@
       </aside>
     </main>
 
-    <!-- Модальне вікно реєстрації / входу -->
     <AuthModal
       v-if="showAuthModal"
       :initial-mode="authModalMode"
@@ -296,12 +270,11 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { Chess } from 'chess.js'
 import Sidebar from './components/Sidebar.vue'
 import AuthModal from './components/AuthModal.vue'
-import { getCurrentUser, logoutUser, updateUserStats } from './utils/storage.js'
+import { subscribeToAuth, logoutUser, updateUserStats } from './utils/storage.js'
 
 const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
 
-// Стан користувача та авторизації
-const currentUser = ref(getCurrentUser())
+const currentUser = ref(null)
 const showAuthModal = ref(false)
 const authModalMode = ref('signup')
 
@@ -316,16 +289,14 @@ const onUserAuthenticated = (user) => {
   resetGame()
 }
 
-const handleLogout = () => {
-  logoutUser()
+const handleLogout = async () => {
+  await logoutUser()
   currentUser.value = null
 }
 
-// Демонстраційна позиція для незареєстрованих (Дитячий мат як на скріншоті Chess.com)
 const demoChess = new Chess('r1bqk2r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4')
 const demoBoard = demoChess.board()
 
-// Ігрова логіка
 const mode = ref('bot')
 const isFlipped = ref(false)
 const initialTime = ref(300)
@@ -412,9 +383,9 @@ const unicodePiece = (type, color) => {
   return map[color]?.[type] || ''
 }
 
-const recordGameOutcome = (outcome) => {
+const recordGameOutcome = async (outcome) => {
   if (!currentUser.value || mode.value === 'puzzles') return
-  const updated = updateUserStats(currentUser.value.email, { result: outcome })
+  const updated = await updateUserStats(currentUser.value.id, { result: outcome })
   if (updated) currentUser.value = updated
 }
 
@@ -475,7 +446,7 @@ const makeBotMove = () => {
   }
 }
 
-const handleSquareClick = (sq) => {
+const handleSquareClick = async (sq) => {
   if (gameOver.value) return
   if (mode.value === 'bot' && turn.value === 'b') return
 
@@ -498,7 +469,7 @@ const handleSquareClick = (sq) => {
           puzzleStatus.value = '✅ Задачу вирішено! (+5 Elo)'
           puzzleStatusType.value = 'success'
           if (currentUser.value) {
-            const updated = updateUserStats(currentUser.value.email, { puzzleSolved: true })
+            const updated = await updateUserStats(currentUser.value.id, { puzzleSolved: true })
             if (updated) currentUser.value = updated
           }
         } else {
@@ -580,6 +551,10 @@ const formatTime = (seconds) => {
 
 let timerInterval = null
 onMounted(() => {
+  subscribeToAuth((user) => {
+    currentUser.value = user
+  })
+
   timerInterval = setInterval(() => {
     if (!currentUser.value || gameOver.value || mode.value === 'puzzles' || history.value.length === 0) {
       return
@@ -618,9 +593,6 @@ onUnmounted(() => clearInterval(timerInterval))
   display: none;
 }
 
-/* =========================================
-   ГОЛОВНА СТОРІНКА ДЛЯ ГОСТЕЙ (CHESS.COM)
-   ========================================= */
 .guest-landing {
   flex: 1;
   display: flex;
@@ -753,9 +725,6 @@ onUnmounted(() => clearInterval(timerInterval))
   color: #b0aea9;
 }
 
-/* =========================================
-   ІГРОВА ЗОНА ДЛЯ ЗАРЕЄСТРОВАНИХ
-   ========================================= */
 .chess-workspace {
   flex: 1;
   display: flex;
@@ -1134,7 +1103,6 @@ onUnmounted(() => clearInterval(timerInterval))
   color: #fca5a5;
 }
 
-/* ПЛАНШЕТ */
 @media (max-width: 1024px) and (min-width: 768px) {
   .landing-container {
     gap: 28px;
@@ -1155,7 +1123,6 @@ onUnmounted(() => clearInterval(timerInterval))
   }
 }
 
-/* ТЕЛЕФОН */
 @media (max-width: 767px) {
   .desktop-only {
     display: none;
@@ -1235,7 +1202,6 @@ onUnmounted(() => clearInterval(timerInterval))
     font-size: 12px;
   }
 
-  /* Адаптивний лендінг для телефону */
   .guest-landing {
     padding: 18px 16px;
   }

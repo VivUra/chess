@@ -9,7 +9,7 @@
           <p>
             {{
               mode === 'signup'
-                ? 'Зберігайте свій рейтинг, партії та вирішені задачі'
+                ? 'Зберігайте свій рейтинг, партії та вирішені задачі назавжди'
                 : 'З поверненням! Увійдіть у свій шаховий профіль'
             }}
           </p>
@@ -27,11 +27,11 @@
           </div>
   
           <div class="form-group">
-            <label>{{ mode === 'signup' ? 'Електронна пошта' : 'Пошта або нікнейм' }}</label>
+            <label>Електронна пошта</label>
             <input
               v-model="email"
-              :type="mode === 'signup' ? 'email' : 'text'"
-              :placeholder="mode === 'signup' ? 'player@chess.ua' : 'Введіть пошту або нік'"
+              type="email"
+              placeholder="player@chess.ua"
               required
             />
           </div>
@@ -41,7 +41,7 @@
             <input
               v-model="password"
               type="password"
-              placeholder="Мінімум 4 символи"
+              placeholder="Мінімум 6 символів"
               required
             />
           </div>
@@ -50,8 +50,8 @@
             ⚠️ {{ errorMsg }}
           </div>
   
-          <button type="submit" class="btn-submit-green">
-            {{ mode === 'signup' ? 'Зареєструватися' : 'Увійти' }}
+          <button type="submit" class="btn-submit-green" :disabled="loading">
+            {{ loading ? 'Зачекайте...' : mode === 'signup' ? 'Зареєструватися' : 'Увійти' }}
           </button>
         </form>
   
@@ -87,6 +87,7 @@
   const email = ref('')
   const password = ref('')
   const errorMsg = ref('')
+  const loading = ref(false)
   
   watch(
     () => props.initialMode,
@@ -101,30 +102,30 @@
     errorMsg.value = ''
   }
   
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     errorMsg.value = ''
+    loading.value = true
   
-    if (mode.value === 'signup') {
-      const res = registerUser({
-        username: username.value,
-        email: email.value,
-        password: password.value
-      })
+    try {
+      const res =
+        mode.value === 'signup'
+          ? await registerUser({
+              username: username.value,
+              email: email.value,
+              password: password.value
+            })
+          : await loginUser({
+              emailOrName: email.value,
+              password: password.value
+            })
+  
       if (!res.ok) {
         errorMsg.value = res.error
         return
       }
       emit('authenticated', res.user)
-    } else {
-      const res = loginUser({
-        emailOrName: email.value,
-        password: password.value
-      })
-      if (!res.ok) {
-        errorMsg.value = res.error
-        return
-      }
-      emit('authenticated', res.user)
+    } finally {
+      loading.value = false
     }
   }
   </script>
@@ -245,8 +246,13 @@
     font-weight: 800;
   }
   
-  .btn-submit-green:hover {
+  .btn-submit-green:hover:not(:disabled) {
     background: #96c961;
+  }
+  
+  .btn-submit-green:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
   }
   
   .auth-switch {
