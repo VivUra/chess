@@ -3,7 +3,7 @@ import { getAuth } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore'
 
 const firebaseConfig = {
-  apiKey: "AIzaSyATHb9UQZD1xQpHqwgzd3GmfN8scWgeFK0",
+  apiKey: "AIzaSyATHb9UQZD1xQpHqwgzd3GwTN8scWgeFK0",
   authDomain: "chess-ua-d7a8c.firebaseapp.com",
   projectId: "chess-ua-d7a8c",
   storageBucket: "chess-ua-d7a8c.firebasestorage.app",
